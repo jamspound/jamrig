@@ -30,6 +30,10 @@ def transcribe_to_srt(
                 f"Required Whisper weights are missing or incomplete at {local_model}. "
                 "Restart JAMRIG setup before transcribing."
             )
+    if isinstance(model_reference, Path) and model_reference.is_dir():
+        _pre = model_reference / "preprocessor_config.json"
+        if not _pre.exists():
+            _pre.write_text('{"chunk_length": 30, "feature_extractor_type": "WhisperFeatureExtractor", "feature_size": 128, "hop_length": 160, "n_fft": 400, "n_samples": 480000, "nb_max_frames": 3000, "padding_side": "right", "padding_value": 0.0, "processor_class": "WhisperProcessor", "return_attention_mask": false, "sampling_rate": 16000}', encoding="utf-8")
     try:
         from faster_whisper import WhisperModel
     except ImportError as exc:
@@ -52,6 +56,19 @@ def transcribe_to_srt(
         used_device = "cpu"
         used_compute_type = "int8"
     detected_language = None if language in {None, "", "auto"} else language
+    if used_device.lower().startswith("cuda"):
+        try:
+            import numpy as _np
+            _probe_segments, _probe_info = model.transcribe(
+                _np.zeros(16000, dtype=_np.float32), language="en", vad_filter=False
+            )
+            list(_probe_segments)
+        except Exception as probe_exc:
+            fallback_reason = f"{type(probe_exc).__name__}: {probe_exc}"[:500]
+            del model
+            model = WhisperModel(str(model_reference), device="cpu", compute_type="int8")
+            used_device = "cpu"
+            used_compute_type = "int8"
     segments, info = model.transcribe(
         str(input_path), language=detected_language, word_timestamps=True, vad_filter=True
     )
@@ -157,8 +174,9 @@ def write_overlay_srt(text: str, duration: float, path: str | Path) -> Path:
     target.parent.mkdir(parents=True, exist_ok=True)
     clean = normalize_caption_text(text).replace("\n", " ")[:100]
     if clean and duration > 0:
-        end = min(max(0.8, duration), 3.0)
-        content = f"1\n{_timestamp(0)} --> {_timestamp(end)}\n{clean}\n"
+        # Never extend an overlay beyond a short rendered clip.
+        end = min(duration, 3.0)
+        content = f"1\n{_timestamp(0)} --> {_timestamp(end)}\n{clean}\n" if end > 0 else ""
     else:
         content = ""
     target.write_text(content, encoding="utf-8")

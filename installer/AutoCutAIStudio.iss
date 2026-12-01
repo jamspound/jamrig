@@ -22,6 +22,7 @@ PrivilegesRequired=admin
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile=jamrig_jm.ico
 UninstallDisplayIcon={app}\{#AppExeName}
 LicenseFile=..\LICENSE
 InfoAfterFile=..\installer\README_WINDOWS.md
@@ -38,10 +39,15 @@ Source: "..\dist\jamrig\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdir
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "install_ollama.ps1"; DestDir: "{app}"; Flags: ignoreversion
+Source: "jamrig_jm.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExeName}"
-Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: desktopicon
+Name: "{autoprograms}\jamrig_jm"; Filename: "{app}\{#AppExeName}"; IconFilename: "{app}\jamrig_jm.ico"
+Name: "{autodesktop}\jamrig_jm"; Filename: "{app}\{#AppExeName}"; IconFilename: "{app}\jamrig_jm.ico"
+
+[InstallDelete]
+Type: files; Name: "{autodesktop}\jamrig.lnk"
+Type: files; Name: "{autoprograms}\jamrig.lnk"
 
 [Run]
 Filename: "{app}\{#AppExeName}"; Description: "Launch {#AppName}"; Flags: postinstall nowait skipifsilent runasoriginaluser

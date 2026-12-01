@@ -52,6 +52,11 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--translation-model", default="qwen2.5:3b", help="Installed local Ollama translation model")
         p.add_argument("--logo", help="Optional transparent logo image for short edits")
         p.add_argument("--jingle", help="Optional opening-audio file for short edits")
+        p.add_argument("--visual-style", choices=["default", "high_contrast", "cinematic"], default="default",
+                       help="Built-in short-edit visual style")
+        p.add_argument("--style-config", help="Optional JSON Brand Kit overrides; raw FFmpeg filters are not accepted")
+        p.add_argument("--visual-effect", choices=["none", "fade", "soft_grade"], default="none",
+                       help="Optional allowlisted short-edit video effect")
     return parser
 
 
@@ -85,6 +90,9 @@ def main(argv: list[str] | None = None) -> int:
         use_council=args.use_council, council_model=args.council_model,
         caption_review_file=args.caption_review_file,
         dub_review_file=args.dub_review_file,
+        visual_style=args.visual_style,
+        style_config=args.style_config,
+        visual_effect=args.visual_effect,
     )
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0

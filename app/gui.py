@@ -7,7 +7,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QObject, QSettings, Qt, QThread, Signal, Slot, QUrl
+from PySide6.QtCore import QObject, QSettings, Qt, QThread, QTimer, Signal, Slot, QUrl
 from PySide6.QtGui import QDesktopServices, QFont
 from PySide6.QtWidgets import (
     QApplication,
@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QProgressBar,
     QPushButton,
+    QScrollArea,
     QSpinBox,
     QTextEdit,
     QVBoxLayout,
@@ -45,6 +46,8 @@ TEXT = {
         "subtitle": "الاستدلال محلي عبر Ollama على هذا الجهاز. تنزيل النماذج اختياري ويحتاج إنترنت ومساحة تخزين.",
         "language": "English",
         "models": "إدارة نماذج AI المحلية",
+        "maintenance": "الصيانة والإصلاح",
+        "review_cover_seo": "مراجعة الغلاف وSEO",
         "models_title": "نماذج الذكاء الاصطناعي المحلية",
         "models_intro": "لكل نموذج دور: DeepSeek R1 للتخطيط، وQwen3-VL لفهم المشاهد، وQwen2.5 3B للترجمة. لا تُضمّن النماذج مع المثبّت ولا تُنزّل تلقائيًا؛ نزّل كل نموذج بعد موافقتك. تعمل محليًا، وشغّلها بالتتابع لتقليل ضغط الذاكرة.",
         "models_refresh": "تحديث قائمة النماذج",
@@ -75,6 +78,14 @@ TEXT = {
         "settings_group": "إعدادات المعالجة",
         "platforms": "منصات الإخراج",
         "resolution": "الدقة",
+        "visual_style": "نمط المخرجات القصيرة",
+        "style_default": "افتراضي",
+        "style_high_contrast": "تباين عالٍ",
+        "style_cinematic": "سينمائي",
+        "visual_effect": "مؤثر بصري للمقاطع القصيرة",
+        "effect_none": "بدون مؤثر",
+        "effect_fade": "تلاشي دخول/خروج",
+        "effect_soft_grade": "معالجة لونية خفيفة",
         "extras_group": "خيارات اختيارية",
         "transcribe": "تفريغ الكلام وترجمته على الشاشة بلغة المتحدث (تلقائي: عربي/إنجليزي/مختلط)",
         "caption_language": "لغة النص الظاهر",
@@ -112,6 +123,7 @@ TEXT = {
         "run": "ابدأ المعالجة",
         "checking": "فحص الأدوات",
         "open_folder": "فتح مجلد النتائج",
+        "review_empty": "شغّل المعالجة أولًا لإنشاء مقترحات الغلاف وSEO.",
         "ready": "جاهز — اختر فيديو ومجلد إخراج.",
         "beta_note": "المخرج يبني ثلاث مقاطع قصيرة مستقلة ويحتفظ بالأصل الكامل. راجع النصوص والكلمات المقترحة قبل النشر؛ لا توجد ضمانات لترتيب Google.",
         "tool_missing": "يلزم تثبيت FFmpeg وFFprobe وإضافتهما إلى PATH قبل المعالجة. بعد تثبيتهما أعد تشغيل التطبيق.",
@@ -143,6 +155,8 @@ TEXT = {
         "subtitle": "Inference runs locally through Ollama on this PC. Model downloads are optional and require Internet and disk space.",
         "language": "العربية",
         "models": "Manage local AI models",
+        "maintenance": "Maintenance & Repair",
+        "review_cover_seo": "Review cover & SEO",
         "models_title": "Local AI models",
         "models_intro": "Each model has a separate role: DeepSeek R1 plans edits, Qwen3-VL analyzes scenes, and Qwen2.5 3B translates. They are not bundled or downloaded automatically; approve each download yourself. Inference is local. Run models sequentially to reduce memory pressure.",
         "models_refresh": "Refresh model list",
@@ -173,6 +187,14 @@ TEXT = {
         "settings_group": "Processing settings",
         "platforms": "Export platforms",
         "resolution": "Resolution",
+        "visual_style": "Short-edit style",
+        "style_default": "Default",
+        "style_high_contrast": "High contrast",
+        "style_cinematic": "Cinematic",
+        "visual_effect": "Short-edit visual effect",
+        "effect_none": "No effect",
+        "effect_fade": "Fade in/out",
+        "effect_soft_grade": "Soft color grade",
         "extras_group": "Optional features",
         "transcribe": "Transcribe and caption in the detected spoken language (Arabic/English/mixed)",
         "caption_language": "On-screen caption language",
@@ -210,6 +232,7 @@ TEXT = {
         "run": "Start processing",
         "checking": "Check tools",
         "open_folder": "Open output folder",
+        "review_empty": "Run processing first to create cover and SEO proposals.",
         "ready": "Ready — choose a video and output folder.",
         "beta_note": "Director builds three independent short edits and preserves the full source. Review suggested wording and keywords before publishing; ranking is not guaranteed.",
         "tool_missing": "FFmpeg and FFprobe must be installed and available on PATH. Restart the app after installing them.",
@@ -267,9 +290,10 @@ class ProcessingWorker(QObject):
                  vision_url: str, vision_model: str, language: str,
                  logo_path: str | None = None, jingle_path: str | None = None,
                  caption_language: str = "source", dub_language: str = "none",
-                 censor_sound: str = "none", censor_words: list[str] | None = None):
+                 censor_sound: str = "none", censor_words: list[str] | None = None,
+                 visual_style: str = "default", visual_effect: str = "none"):
         super().__init__()
-        self.args = (input_path, output_dir, platforms, resolution, transcribe,
+        self.args = (input_path, output_dir, platforms, resolution, transcribe, "large-v3-turbo",
                      analyze_scenes, shorts_count, vision_url, vision_model)
         self.use_director = use_director
         self.language = language
@@ -279,6 +303,8 @@ class ProcessingWorker(QObject):
         self.dub_language = dub_language
         self.censor_sound = censor_sound
         self.censor_words = censor_words
+        self.visual_style = visual_style
+        self.visual_effect = visual_effect
 
     @Slot()
     def run(self) -> None:
@@ -319,6 +345,7 @@ class ProcessingWorker(QObject):
                 logo_path=self.logo_path, jingle_path=self.jingle_path,
                 caption_language=self.caption_language, dub_language=self.dub_language,
                 censor_sound=self.censor_sound, censor_words=self.censor_words,
+                visual_style=self.visual_style, visual_effect=self.visual_effect,
             )
             self.succeeded.emit(report)
         except Exception as exc:  # Surface processing errors in the UI instead of closing it.
@@ -554,10 +581,11 @@ class MainWindow(QMainWindow):
         self._build_ui()
         self._apply_language()
         self._restore_settings()
+        self._update_review_button_state()
         self._set_status(TEXT[self.language]["ready"])
 
     def _build_ui(self) -> None:
-        self.setMinimumSize(800, 680)
+        self.setMinimumSize(560, 420)
         self.resize(960, 780)
         root = QWidget(self)
         root_layout = QVBoxLayout(root)
@@ -577,6 +605,9 @@ class MainWindow(QMainWindow):
         self.models_button = QPushButton()
         self.models_button.clicked.connect(self._open_model_manager)
         header.addWidget(self.models_button, 0, Qt.AlignmentFlag.AlignTop)
+        self.maintenance_button = QPushButton()
+        self.maintenance_button.clicked.connect(self._open_maintenance_center)
+        header.addWidget(self.maintenance_button, 0, Qt.AlignmentFlag.AlignTop)
         self.language_button = QPushButton()
         self.language_button.setObjectName("languageButton")
         self.language_button.clicked.connect(self._toggle_language)
@@ -635,6 +666,16 @@ class MainWindow(QMainWindow):
         self.resolution_combo = QComboBox()
         self.resolution_combo.addItems(["1080p", "2K", "4K"])
         settings_layout.addRow(self.resolution_label, self.resolution_combo)
+        self.visual_style_label = QLabel()
+        self.visual_style_combo = QComboBox()
+        for label, value in (("", "default"), ("", "high_contrast"), ("", "cinematic")):
+            self.visual_style_combo.addItem(label, value)
+        settings_layout.addRow(self.visual_style_label, self.visual_style_combo)
+        self.visual_effect_label = QLabel()
+        self.visual_effect_combo = QComboBox()
+        for label, value in (("", "none"), ("", "fade"), ("", "soft_grade")):
+            self.visual_effect_combo.addItem(label, value)
+        settings_layout.addRow(self.visual_effect_label, self.visual_effect_combo)
         root_layout.addWidget(settings_card)
 
         extras_card = self._card()
@@ -741,9 +782,14 @@ class MainWindow(QMainWindow):
         self.open_button = QPushButton()
         self.open_button.clicked.connect(self._open_output)
         self.open_button.setEnabled(False)
+        self.review_button = QPushButton()
+        self.review_button.setObjectName("reviewCoverSeoButton")
+        self.review_button.clicked.connect(self._open_review_dialog)
+        self.review_button.setEnabled(False)
         actions.addWidget(self.run_button)
         actions.addWidget(self.doctor_button)
         actions.addWidget(self.open_button)
+        actions.addWidget(self.review_button)
         root_layout.addLayout(actions)
 
         self.progress_bar = QProgressBar()
@@ -763,7 +809,13 @@ class MainWindow(QMainWindow):
         self.log_view.setMinimumHeight(130)
         root_layout.addWidget(self.log_view, 1)
 
-        self.setCentralWidget(root)
+        root.setObjectName("scrollRoot")
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setStyleSheet("QScrollArea { background: #f3f6fb; border: none; } QWidget#scrollRoot { background: #f3f6fb; }")
+        scroll.setWidget(root)
+        self.setCentralWidget(scroll)
         self.setStyleSheet("""
             QMainWindow { background: #f3f6fb; }
             QWidget { color: #14243a; font-size: 10pt; }
@@ -809,6 +861,7 @@ class MainWindow(QMainWindow):
         self.headline.setText(text["headline"])
         self.subtitle.setText(text["subtitle"])
         self.models_button.setText(text["models"])
+        self.maintenance_button.setText(text["maintenance"])
         self.language_button.setText(text["language"])
         self.beta_note.setText(text["beta_note"])
         self.input_group_title.setText(text["input_group"])
@@ -820,6 +873,12 @@ class MainWindow(QMainWindow):
         self.output_browse.setText(text["browse_folder"])
         self.platform_label.setText(text["platforms"])
         self.resolution_label.setText(text["resolution"])
+        self.visual_style_label.setText(text["visual_style"])
+        for index, key in enumerate(("style_default", "style_high_contrast", "style_cinematic")):
+            self.visual_style_combo.setItemText(index, text[key])
+        self.visual_effect_label.setText(text["visual_effect"])
+        for index, key in enumerate(("effect_none", "effect_fade", "effect_soft_grade")):
+            self.visual_effect_combo.setItemText(index, text[key])
         self.transcribe_check.setText(text["transcribe"])
         self.caption_label.setText(text["caption_language"])
         for index, key in enumerate(("caption_source", "caption_ar", "caption_en", "caption_bilingual")):
@@ -848,6 +907,7 @@ class MainWindow(QMainWindow):
         self.run_button.setText(text["run"])
         self.doctor_button.setText(text["checking"])
         self.open_button.setText(text["open_folder"])
+        self.review_button.setText(text["review_cover_seo"])
         self.log_title.setText(text["log_title"])
         for key, checkbox in self.platform_checks.items():
             checkbox.setText(text[key])
@@ -878,6 +938,12 @@ class MainWindow(QMainWindow):
         index = self.resolution_combo.findText(resolution, Qt.MatchFlag.MatchFixedString)
         if index >= 0:
             self.resolution_combo.setCurrentIndex(index)
+        visual_style = self.settings_store.value("visual_style", "default")
+        style_index = self.visual_style_combo.findData(visual_style)
+        self.visual_style_combo.setCurrentIndex(max(0, style_index))
+        visual_effect = self.settings_store.value("visual_effect", "none")
+        effect_index = self.visual_effect_combo.findData(visual_effect)
+        self.visual_effect_combo.setCurrentIndex(max(0, effect_index))
 
     def _save_settings(self) -> None:
         self.settings_store.setValue("language", self.language)
@@ -891,6 +957,8 @@ class MainWindow(QMainWindow):
         self.settings_store.setValue("censor_sound", self.censor_combo.currentData())
         self.settings_store.setValue("censor_words", self.censor_words_edit.text().strip())
         self.settings_store.setValue("resolution", self.resolution_combo.currentText())
+        self.settings_store.setValue("visual_style", self.visual_style_combo.currentData())
+        self.settings_store.setValue("visual_effect", self.visual_effect_combo.currentData())
 
     def _speech_options_changed(self, *_args) -> None:
         needs_transcript = self.caption_combo.currentData() != "source" or self.dub_combo.currentData() != "none"
@@ -915,6 +983,30 @@ class MainWindow(QMainWindow):
         dialog = LocalModelManagerDialog(self.language, self)
         dialog.exec()
 
+    def _open_maintenance_center(self) -> None:
+        from app.maintenance_dialog import MaintenanceDialog
+
+        dialog = MaintenanceDialog(self.language, self)
+        dialog.exec()
+
+    def _open_review_dialog(self) -> None:
+        from app.review_dialog import CoverSeoReviewDialog
+
+        output = Path(self.last_output_dir or self.output_edit.text().strip()).expanduser()
+        try:
+            dialog = CoverSeoReviewDialog(output, self.language, self)
+        except (OSError, ValueError) as exc:
+            QMessageBox.warning(self, TEXT[self.language]["review_cover_seo"], f"{TEXT[self.language]['review_empty']}\n\n{exc}")
+            return
+        dialog.exec()
+
+    def _update_review_button_state(self) -> None:
+        output = Path(self.last_output_dir or self.output_edit.text().strip()).expanduser()
+        self.review_button.setEnabled(
+            (output / "seo_plan.json").is_file()
+            and (output / "cover_plan.json").is_file()
+        )
+
     def _browse_video(self) -> None:
         title = TEXT[self.language]["select_video"]
         path, _ = QFileDialog.getOpenFileName(
@@ -930,6 +1022,7 @@ class MainWindow(QMainWindow):
         )
         if path:
             self.output_edit.setText(path)
+            self._update_review_button_state()
 
     def _browse_logo(self) -> None:
         path, _ = QFileDialog.getOpenFileName(
@@ -1085,7 +1178,13 @@ class MainWindow(QMainWindow):
             expected_outputs.extend([
                 output / "director_plan.json",
                 *(output / f"{source.stem}.{name}.mp4" for name in ("promo_hook", "promo", "story")),
+                *(output / f"{source.stem}.{name}.timeline.json" for name in ("promo_hook", "promo", "story")),
             ])
+        elif self.scenes_check.isChecked():
+            expected_outputs.extend(
+                output / f"{source.stem}.promo_{index:02d}.timeline.json"
+                for index in range(1, self.shorts_spin.value() + 1)
+            )
         existing = [path for path in expected_outputs if path.exists()]
         if existing:
             answer = QMessageBox.question(
@@ -1105,6 +1204,7 @@ class MainWindow(QMainWindow):
         self.run_button.setEnabled(False)
         self.open_button.setEnabled(False)
 
+        self._hb_start()
         self.worker_thread = QThread(self)
         self.worker = ProcessingWorker(
             str(source.resolve()), str(output.resolve()), platforms,
@@ -1116,6 +1216,7 @@ class MainWindow(QMainWindow):
             self.jingle_edit.text().strip() if self.jingle_check.isChecked() else None,
             caption_language, dub_language, censor_sound,
             censor_words if censor_sound != "none" else None,
+            self.visual_style_combo.currentData(), self.visual_effect_combo.currentData(),
         )
         self.worker.moveToThread(self.worker_thread)
         self.worker_thread.started.connect(self.worker.run)
@@ -1128,6 +1229,28 @@ class MainWindow(QMainWindow):
         self.worker_thread.finished.connect(self._on_worker_finished)
         self.worker_thread.finished.connect(self.worker_thread.deleteLater)
         self.worker_thread.start()
+
+    def _hb_start(self) -> None:
+        import time as _time
+        self._hb_t0 = _time.time()
+        self._hb_n = 0
+        if getattr(self, "_hb_timer", None) is None:
+            self._hb_timer = QTimer(self)
+            self._hb_timer.timeout.connect(self._hb_tick)
+        self._hb_timer.start(500)
+
+    def _hb_tick(self) -> None:
+        import time as _time
+        self._hb_n += 1
+        secs = int(_time.time() - self._hb_t0)
+        frames = ["●○○○", "○●○○", "○○●○", "○○○●", "○○●○", "○●○○"]
+        self.progress_bar.setFormat("%p%   " + frames[self._hb_n % len(frames)] + "   " + "%02d:%02d" % (secs // 60, secs % 60))
+
+    def _hb_stop(self) -> None:
+        timer = getattr(self, "_hb_timer", None)
+        if timer is not None:
+            timer.stop()
+        self.progress_bar.setFormat("%p%")
 
     @Slot(int, str)
     def _on_progress(self, value: int, message: str) -> None:
@@ -1148,6 +1271,7 @@ class MainWindow(QMainWindow):
         self.progress_bar.setValue(100)
         self._set_status(text["done_warn"] if warnings else text["done"])
         self.open_button.setEnabled(Path(self.last_output_dir).is_dir())
+        self._update_review_button_state()
         QMessageBox.information(
             self, text["done"], text["done_details"].format(path=self.last_output_dir)
         )
@@ -1161,6 +1285,7 @@ class MainWindow(QMainWindow):
 
     @Slot()
     def _on_worker_finished(self) -> None:
+        self._hb_stop()
         self.run_button.setEnabled(True)
         self.worker_thread = None
         self.worker = None

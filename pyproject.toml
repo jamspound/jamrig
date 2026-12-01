@@ -7,7 +7,7 @@ name = "jamrig"
 version = "0.5.0b5"
 description = "Local-first Arabic and English AI video production studio"
 requires-python = ">=3.11"
-dependencies = ["pydantic>=2.7,<3", "PySide6>=6.7,<7"]
+dependencies = ["pydantic>=2.7,<3", "PySide6>=6.7,<7", "Pillow>=10.4,<14"]
 
 [project.optional-dependencies]
 whisper = ["faster-whisper>=1.1,<2", "huggingface_hub>=0.24,<1"]

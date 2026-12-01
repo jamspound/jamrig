@@ -43,7 +43,13 @@ def test_pipeline_renders_independent_director_edits_and_exact_full_original(tmp
         pipeline, "analyze_video_scenes",
         lambda *_args, **_kwargs: ([{"index": 0, "start": 0, "end": 90, "visual": {"source": "vision_model", "summary": "a gaming PC"}}], []),
     )
-    monkeypatch.setattr(pipeline, "render_promo", create_output)
+    rendered_timelines = {}
+
+    def render_short(_input, output, start, end, **kwargs):
+        rendered_timelines[Path(output).stem] = kwargs["timeline"]
+        return create_output(_input, output, start, end)
+
+    monkeypatch.setattr(pipeline, "render_promo", render_short)
     monkeypatch.setattr(
         pipeline, "build_director_plan",
         lambda *_args, **_kwargs: {
@@ -82,6 +88,7 @@ def test_pipeline_renders_independent_director_edits_and_exact_full_original(tmp
     report = pipeline.process_video(
         str(source), str(tmp_path / "out"), ["youtube"],
         analyze_scenes=True, use_director=True, use_council=True, shorts_count=1,
+        visual_effect="fade",
     )
     plan_path = Path(report["director_plan"])
     saved_plan = json.loads(plan_path.read_text(encoding="utf-8"))
@@ -89,6 +96,7 @@ def test_pipeline_renders_independent_director_edits_and_exact_full_original(tmp
     evidence = json.loads(Path(report["evidence_graph"]).read_text(encoding="utf-8"))
     council = json.loads(Path(report["council_report"]).read_text(encoding="utf-8"))
     audio_plan = json.loads(Path(report["audio_plan"]).read_text(encoding="utf-8"))
+    saved_timeline = json.loads((tmp_path / "out" / "sample.promo.timeline.json").read_text(encoding="utf-8"))
 
     assert plan_path.name == "director_plan.json"
     assert saved_plan["story_summary"] == "A concise gaming demonstration."
@@ -99,6 +107,11 @@ def test_pipeline_renders_independent_director_edits_and_exact_full_original(tmp
     assert Path(report["outputs"]["promo"]).is_file()
     assert Path(report["outputs"]["story"]).is_file()
     assert Path(report["outputs"]["full_original"]).read_bytes() == source.read_bytes()
+    assert set(rendered_timelines) == {"sample.promo_hook", "sample.promo", "sample.story"}
+    assert saved_timeline["tracks"][0]["kind"] == "video"
+    assert saved_timeline["effect_decisions"][0]["effect_id"] == "fade"
+    assert rendered_timelines["sample.promo"].duration == 20.0
+    assert not list((tmp_path / "out").glob("*.pdf"))
     assert output_plan["outputs"]["promo"]["status"] == "rendered"
     assert Path(report["evidence_lab"]).is_file()
     assert evidence["graph_hash"] == saved_plan["evidence_hash"]

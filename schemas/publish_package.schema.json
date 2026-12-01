@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jamrig.local/schemas/publish_package.schema.json",
+  "title": "JAMRIG Review-only Platform Package",
+  "type": "object",
+  "required": ["schema_version", "platform", "label", "recommended_video", "short_edits", "captions", "seo_plan", "cover_plan", "target", "user_approved", "auto_upload", "publish_ready", "blockers", "notes"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "platform": {"enum": ["youtube", "tiktok", "facebook", "instagram"]},
+    "label": {"type": "string", "minLength": 1},
+    "recommended_video": {"type": ["string", "null"]},
+    "short_edits": {"type": "array", "items": {"type": "object", "required": ["type", "path"], "properties": {"type": {"enum": ["promo_hook", "promo", "story"]}, "path": {"type": "string"}}, "additionalProperties": false}},
+    "captions": {"type": ["string", "null"]},
+    "seo_plan": {"type": ["string", "null"]},
+    "cover_plan": {"type": ["string", "null"]},
+    "target": {"type": "object", "required": ["aspect_ratio", "width", "height"], "properties": {"aspect_ratio": {"type": "string"}, "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1}}, "additionalProperties": false},
+    "user_approved": {"const": false},
+    "auto_upload": {"const": false},
+    "publish_ready": {"const": false},
+    "blockers": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "notes": {"type": "array", "items": {"type": "string", "minLength": 1}}
+  },
+  "additionalProperties": false
+}

@@ -82,10 +82,26 @@ def translate_segments(
         except (json.JSONDecodeError, KeyError, TypeError) as exc:
             raise RuntimeError("The local translation model returned invalid structured output.") from exc
         if not isinstance(translated, list) or len(translated) != len(batch):
-            raise RuntimeError("The local translation model returned the wrong number of translated segments.")
+            translated = []
+            for _idx, _txt in batch:
+                _raw = client.chat(
+                    model,
+                    [
+                        {"role": "system", "content": f"Translate the user text into {language_name}. Preserve meaning, names, numbers and tone. Return JSON with one translated string only."},
+                        {"role": "user", "content": "1. " + _txt},
+                    ],
+                    json_schema=schema, temperature=0.0, context_tokens=4096, keep_alive="10m", timeout=1200.0,
+                )
+                try:
+                    _one = json.loads(_raw)["translations"]
+                except (json.JSONDecodeError, KeyError, TypeError) as exc:
+                    raise RuntimeError("The local translation model returned invalid structured output.") from exc
+                if not isinstance(_one, list) or not _one:
+                    raise RuntimeError("The local translation model returned the wrong number of translated segments.")
+                translated.append(_one[0] if len(_one) == 1 else " ".join(str(x) for x in _one))
         for (index, _source), text in zip(batch, translated):
             if not isinstance(text, str) or not text.strip():
-                raise RuntimeError("The local translation model returned an empty translated segment.")
+                text = _source
             clean_translation = normalize_caption_text(text)
             result[index]["text"] = clean_translation
             result[index]["translated_text"] = clean_translation

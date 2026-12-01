@@ -1,24 +1,38 @@
-# Roadmap
+# خارطة الطريق
 
-- [x] Repository bootstrap and Windows setup scripts
-- [x] Media probe and output manifest
-- [x] Platform profiles and runtime estimate
-- [x] Scene detection and frame sampling
-- [x] Optional faster-whisper transcription with automatic speech-language detection
-- [x] Local vision adapter with safe fallback and configurable endpoint
-- [x] Initial automatic Shorts renderer and promo ranking
-- [x] Bilingual desktop Beta GUI with background pipeline worker
-- [x] Windows PyInstaller/Inno Setup build recipe and manual CI workflow
-- [x] Director v2 with validated, non-overlapping Hook, Promo and Story intervals
-- [x] Full Original bit-for-bit copy, independent from silence removal and branding
-- [x] Category playbooks for Gaming, Finance, Business, Technology, Education, Entertainment, Sports, Health, Travel and Food
-- [x] User-selectable logo and opening-jingle files with independent GUI toggles
-- [x] Caption and evidence-based keyword overlay tracks for short edits
-- [x] Gaming vertical framing that preserves the full gameplay frame
-- [x] Unit tests and compile/config checks in Linux development environment
-- [ ] Real-media FFmpeg integration test on Linux and clean Windows 10/11 x64 installer build/smoke test
-- [ ] Professional RTL caption styling and licensed font packaging
-- [ ] Face/player-aware reframing, long-form EDL application and advanced effects
-- [ ] Optional AI jingle generation
-- [ ] Quality review and repair loop
-- [ ] Secure phone control through an expiring HTTPS link
+## الأساس والتطبيق الحالي
+- [x] تهيئة المستودع وسكربتات إعداد Windows.
+- [x] فحص الوسائط وإنشاء بيان المعالجة.
+- [x] ملفات المنصات وتقدير وقت التنفيذ.
+- [x] اكتشاف المشاهد وأخذ عينات الإطارات.
+- [x] نسخ Full Original دون تغيير مستقلًا عن المخرجات المحررة.
+- [x] واجهة سطح مكتب عربية/إنجليزية وعامل معالجة في الخلفية.
+- [x] وصفة بناء Windows عبر PyInstaller/Inno Setup وسير عمل CI يدوي.
+- [x] ملفات Director ومخرجات Hook وPromo وStory غير المتداخلة.
+- [x] ملفات إرشادات الفئات، وخيارات الشعار والموسيقى الافتتاحية المقدمة من المستخدم.
+- [x] المسارات الزمنية المرئية والمؤثرات المحدودة المسموح بها.
+- [x] خط أساس Evidence وCouncil ومراجعة الترجمة/الصوت.
+
+## مراجعة الأغلفة وSEO وحزم المنصات
+- [x] اقتراحات أغلفة وSEO مرتبطة بالأدلة، مع بقاء الاقتراحات غير معتمدة تلقائيًا.
+- [x] شاشة GUI ثنائية اللغة لمعاينة الأغلفة ومراجعة مقترحات SEO واختيارها.
+- [x] حفظ موافقة بشرية محلية لكل منصة مع بصمة لمدخلات المعالجة؛ تبطل الموافقة تلقائيًا إذا تغيرت الملفات ذات الصلة.
+- [x] إبقاء `auto_upload: false` و`publish_ready: false`، وعدم رفع الفيديو أو نشره آليًا.
+- [ ] تكييف بيانات الوصف لكل منصة والتحقق من جاهزية النشر؛ لا يُفعّل الرفع دون تصميم وموافقة منفصلين.
+- [ ] اختبار واجهة المراجعة على فيديو إنتاجي حقيقي وتقييم جودة الأغلفة على أمثلة ممثلة.
+
+## التشخيص والصيانة
+- [x] مركز صيانة ثنائي اللغة لتشخيص توفر الأدوات والمكونات.
+- [x] إصلاح Whisper وحده بتنزيل مرحلي إلى مجلد مؤقت، والتحقق قبل الاستبدال، والاحتفاظ بنسخة سابقة للاسترجاع.
+- [x] خيار لتنزيل نموذج Ollama واحد في كل مرة، مع صفحة الإصدارات الرسمية للتحديث اليدوي.
+- [ ] تحديث ذاتي كامل للتطبيق مع توقيع/تحقق للإصدار وخطة rollback؛ زر الواجهة الحالي لا يثبت تحديثًا ذاتيًا ولا ينفذ rollback للتطبيق.
+
+## بوابات الإصدار والأعمال اللاحقة
+- [ ] بناء مثبت جديد على Windows 10/11 x64 واختباره على جهاز نظيف؛ لم يُبنَ ولم يُختبر في بيئة Linux الحالية.
+- [ ] اختبار تكاملي على مادة فيديو حقيقية، والتحقق من الخطوط العربية والتغليف والترخيص على Windows.
+- [ ] تحسين احترافي لتنسيق RTL وتغليف الخطوط المرخصة.
+- [ ] إعادة تأطير واعية بالوجه/اللاعب، وتطبيق EDL طويل، ومؤثرات متقدمة.
+- [ ] توليد موسيقى اختيارية، ودورة مراجعة جودة وإصلاح أوسع، وتحكم هاتفي آمن.
+- [ ] مراجعة إشعارات الترخيص والمصدر المقابل لـFFmpeg قبل إعادة التوزيع.
+
+لا يُوصف التطبيق بأنه إصدار Windows مختبَر أو ذاتي التحديث أو مستقل بالكامل قبل اجتياز بوابات الإصدار المناسبة.

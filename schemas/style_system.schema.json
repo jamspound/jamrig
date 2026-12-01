@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jamrig.local/schemas/style_system.schema.json",
+  "title": "JAMRIG Style System",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["style_id", "palette", "arabic_font", "latin_font", "caption_position", "caption_color", "caption_outline", "overlay_color", "overlay_background", "caption_size_ratio", "logo_policy", "safe_margins", "transition_policy", "effect_policy"],
+  "properties": {
+    "style_id": {"enum": ["default", "high_contrast", "cinematic"]},
+    "palette": {"type": "object", "additionalProperties": false, "required": ["primary", "secondary", "accent", "background"], "properties": {
+      "primary": {"$ref": "#/$defs/color"}, "secondary": {"$ref": "#/$defs/color"}, "accent": {"$ref": "#/$defs/color"}, "background": {"$ref": "#/$defs/color"}
+    }},
+    "arabic_font": {"type": "string", "minLength": 1},
+    "latin_font": {"type": "string", "minLength": 1},
+    "caption_position": {"enum": ["top_safe", "bottom_safe"]},
+    "caption_color": {"$ref": "#/$defs/color"},
+    "caption_outline": {"$ref": "#/$defs/color"},
+    "overlay_color": {"$ref": "#/$defs/color"},
+    "overlay_background": {"$ref": "#/$defs/color"},
+    "caption_size_ratio": {"type": "number", "minimum": 0.012, "maximum": 0.04},
+    "logo_policy": {"type": "object", "additionalProperties": false, "required": ["position", "opacity", "scale", "margin"], "properties": {
+      "position": {"enum": ["top_left", "top_right", "bottom_left", "bottom_right"]},
+      "opacity": {"type": "number", "minimum": 0, "maximum": 1},
+      "scale": {"type": "number", "minimum": 0.05, "maximum": 0.35},
+      "margin": {"type": "integer", "minimum": 0, "maximum": 500}
+    }},
+    "safe_margins": {"type": "object", "additionalProperties": false, "required": ["horizontal", "vertical"], "properties": {
+      "horizontal": {"type": "integer", "minimum": 0, "maximum": 1000}, "vertical": {"type": "integer", "minimum": 0, "maximum": 1000}
+    }},
+    "transition_policy": {"const": "none"},
+    "effect_policy": {"type": "array", "items": {"enum": ["fade", "soft_grade"]}, "uniqueItems": true}
+  },
+  "$defs": {"color": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"}}
+}

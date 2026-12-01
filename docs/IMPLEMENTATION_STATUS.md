@@ -46,9 +46,38 @@
 - Validation in this Linux sandbox: `QT_QPA_PLATFORM=offscreen python3 -m pytest -q` — 99 passed; `python3 -m compileall -q app core engine tests` passed; `python3 -m app.cli process --help` exposes both review-file flags; `git diff --check` passed. A separate temporary FFmpeg/libass render of Arabic text using the installed Noto Sans Arabic font produced a readable 640x360 sample frame. This was a minimal renderer smoke test, not a visual test of JAMRIG's full pipeline, actual footage, Windows fonts, or an installed Windows SAPI voice.
 - Limits: caption/dub review is file-based in the CLI/API; no GUI review editor is wired. The pipeline's built-in caption styles are not yet a complete Arabic typography/safe-area system, and no licensed font is bundled or verified for Windows. There is no speaker diarization or source separation; no Windows, RTX, local translation-model, or actual dubbing run was performed.
 
+## Sprint 5 — Timeline and Visuals (implementation in this branch)
+
+- Added typed Timeline, track, clip, and reversible edit-command contracts with source-bound, duration, speed, crop, and evidence-reference validation, plus JSON Schema contracts.
+- Hook, Promo, and Story short outputs now receive matching single-source Timeline metadata. The FFmpeg renderer checks the Timeline range, track count, speed, caption/overlay sidecar durations, and rejects unsupported tracks/transitions/crop parameters rather than silently accepting them. It is intentionally not a multi-clip renderer or interactive Timeline editor.
+- Added `default`, `high_contrast`, and `cinematic` visual styles; contrast checks, safe margins, font-family validation/fallback reporting, category accents, and logo placement options. Added optional allowlisted `fade` and `soft_grade`; raw user-supplied FFmpeg filter strings are not accepted.
+- Added `--visual-style`, `--style-config`, and `--visual-effect` CLI/GUI choices. Overlay SRT duration is capped to both three seconds and the actual source clip duration. Translated caption output continues to use the existing approval gate; no Sprint 5 bypass is intended.
+- Full Original remains copied directly from source and is not passed through the short renderer or Sprint 5 effects. The Sprint 5 attachment document is not part of the repository; the tracked historical `docs/AI_HANDOFF_AR.pdf` is untouched.
+- Linux validation: `QT_QPA_PLATFORM=offscreen python3 -m pytest -q` — 121 passed; `python3 -m compileall -q app core engine tests`, `python3 -m app.cli process --help`, all JSON Schema checks, example-config JSON parsing, and `git diff --check` passed.
+- FFmpeg smoke test: a synthetic 4-second source rendered through the Timeline path with Arabic captions, an Arabic overlay, high-contrast style, `fit_blur`, and allowlisted fade. FFprobe reported 4.000 s, H.264/yuv420p video at 320x568, and AAC audio; a frame was visually checked with installed Noto Sans Arabic. This does not verify JAMRIG against production footage or a Windows font stack.
+- The remote branch was at zero ahead/behind immediately before the local Sprint 5 commit. The commit is ready locally, but GitHub rejected the push with HTTP 403 (permission denied); the remote branch was not changed. Windows packaging, GPU/RTX, Windows SAPI, and clean Windows installation have not been tested in this Linux sandbox.
+
+## Sprint 6 — Cover Studio, SEO and publishing packages (foundation)
+
+- Added evidence-linked CoverCandidate contracts, weighted scoring (readability 35%, truthfulness 30%, subject clarity 20%, brand fit 10%, curiosity 5%), three-to-five unapproved alternatives, and bounded Pillow PNG drafts rendered from a source still. Pillow is declared as a dependency; Arabic layout uses Pillow RAQM when available and installed font fallbacks.
+- Added offline extractive SEO proposals linked to evidence IDs, including up to three distinct literal title alternatives, a description, a hook, a keyword/hashtag and cover text. Risk signals are surfaced; the system does not generate ranking/viral promises or approve copy.
+- Integrated `seo_plan.json`, `cover_plan.json`, cover PNG drafts under `covers/`, and review-only per-platform manifests in `publish_packages/` into the pipeline. Manifests do not copy media, call platform APIs or upload/publish. Each remains `user_approved: false`, `auto_upload: false`, `publish_ready: false` until external human review.
+- Added JSON schemas for Cover Candidate, Cover Plan, SEO proposals and platform package manifests. Focused validation: 24 tests across Cover Studio, SEO, publishing and pipeline smoke tests passed; full suite: `QT_QPA_PLATFORM=offscreen python3 -m pytest -q` — 144 passed. `compileall`, CLI `process --help`, all schema JSON parsing/Draft 2020-12 meta-schema checks, and `git diff --check` passed.
+- FFmpeg smoke test generated a 2-second synthetic source and rendered three 1280×720 Arabic PNG draft covers through actual frame extraction and Pillow RAQM; outputs opened as PNG and all remained unapproved. This checks the cover rendering path, not visual quality on production footage.
+- Historical Sprint 6 limits were partly addressed by the follow-up work below. The renderer still overlays text and panels only; it does not remove backgrounds, detect/track subjects, or select an optimal frame. SEO remains evidence-extractive rather than platform-adapted. Empty evidence produces no proposals/drafts and publishing remains blocked. A GUI workflow does not replace real-footage quality review.
+
+## Sprint 6 follow-up — review and maintenance UI
+
+- Added bilingual GUI review of cover drafts and evidence-linked SEO proposals, with explicit local selection and human confirmation. Platform reviews are saved separately from generated packages and are fingerprinted against SEO/cover plans, processing report, package manifest, and recommended video metadata. A changed or unverifiable fingerprint clears the old checkbox and requires review again.
+- Added bilingual Maintenance & Repair UI with component diagnostics, repair of Whisper only, one-at-a-time Ollama model download, and a link to official releases for manual application updates. Whisper repair stages the download, validates and tests it before replacement, and preserves the prior weights for recovery.
+- Hard safety limits remain: review records never set `auto_upload` or `publish_ready` to true, the app does not upload or publish, and the application update button is informational/manual rather than a self-updater. There is no application-update rollback mechanism.
+- Verification in this Sandbox: complete suite `QT_QPA_PLATFORM=offscreen pytest -q` — 154 passed. Focused FFmpeg/pipeline/cover/timeline checks — 31 passed. `python -m compileall -q app core engine tests` and `git diff --check` passed after the code and documentation updates. `jsonschema` is declared in `requirements-dev.txt` so schema tests are reproducible.
+- This environment is Linux `aarch64`; no Windows 10/11 x64 installer build, clean Windows installation, Windows SAPI/font test, or test on production footage was performed. No new release artifact was built here.
+- GitHub fork access is read-only (`READ`); the working changes are local and have not been pushed. A Windows CI build and new installation URL therefore cannot be claimed for these changes. See `docs/KNOWN_ISSUES_AR.md` for delivery constraints and the older published installer distinction.
+
 ## Beta limitations and next gates
 
-1. Build and smoke-test the packaged app on clean Windows 10/11 x64. Not verified from the current Linux environment.
+1. Build and smoke-test the packaged app on clean Windows 10/11 x64. Not verified from the current Linux environment; the follow-up changes do not have a new installer.
 2. The bundled Gyan FFmpeg build is GPLv3; retain third-party license notices and corresponding-source/build information before redistribution.
 3. Long-form keep/remove decisions remain review-only and are not applied to Full Original.
 4. Arabic caption rendering depends on FFmpeg/libass/fonts installed in the target build; professional caption styling and bundled licensed fonts are not yet verified.
@@ -57,4 +86,4 @@
 7. The app accepts a user-provided opening jingle but does not compose or generate new music. Quality review/repair loops, phone control and advanced automatic effects remain future work.
 8. Topic overlays and keyword plans are editorial suggestions, not a promise of Google/YouTube indexing, ranking, leads or sales. Review wording for accuracy and platform policy.
 
-Do not describe the Beta as fully autonomous or as a Windows-tested release until the Windows build and clean-machine test pass.
+Do not describe the Beta as fully autonomous, self-updating, or as a Windows-tested release until the corresponding Windows build and clean-machine test pass.

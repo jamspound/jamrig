@@ -21,6 +21,26 @@ Choose **Duck quack**, **Beep**, or **Mute** to cover recognized profanity and p
 
 The three short edits use different, non-overlapping source intervals. Their target durations adapt to shorter inputs. Review `director_plan.json`, `four_output_plan.json`, and `processing_report.json` before publishing. See [docs/DIRECTOR_OUTPUTS_AR.md](docs/DIRECTOR_OUTPUTS_AR.md) for activation steps, category playbooks, CLI use and limitations.
 
+### Sprint 5 visual options
+
+The short-edit renderer writes typed Timeline metadata for each output, applies a selectable visual style, and can apply only the supported `fade` and `soft_grade` effects. `default`, `high_contrast`, and `cinematic` are available as presets; a JSON style config may override fonts, colors, safe margins and logo placement. See [`configs/style.example.json`](configs/style.example.json).
+
+```powershell
+python -m app.cli process --input "C:\Videos\raw.mp4" --output-dir "C:\Videos\JamrigOutput" `
+  --platform youtube --use-director --visual-style high_contrast `
+  --style-config configs/style.example.json --visual-effect fade
+```
+
+This is not a full interactive Timeline editor or a multi-clip compositor: each Hook, Promo or Story render uses one source-video interval. Non-1x speed, transitions, unsupported tracks, raw FFmpeg filters, and mismatched caption/overlay sidecars are rejected rather than silently ignored. Visual effects are optional and only run on short edits. Full Original remains a byte-for-byte copy and never enters this renderer. Translated captions remain subject to the existing approval gate; review caption output before publication.
+
+### Sprint 6 — review-only covers, SEO and publishing manifests
+
+Each processing run writes `seo_plan.json`, `cover_plan.json`, and one `publish_packages/<platform>/publish_package.json` for each selected platform. SEO suggestions are extractive and evidence-linked (up to three title alternatives); cover drafts use sampled source frames and evidence-linked wording, with PNG previews under `covers/`. Proposals remain unapproved until a person reviews them in **Review cover & SEO**. Local per-platform review records include an input fingerprint; if processing files change, the old approval is cleared and must be reviewed again. The cover renderer adds layout, color panels and text only; it does not detect/track subjects or remove backgrounds. These manifests and reviews do not call platform APIs, copy/upload videos, or publish. Platform-specific metadata adaptation remains future work. Without transcript or scene evidence, plans may be empty and packages remain blocked.
+
+### Maintenance and repair
+
+The bilingual **Maintenance & Repair** window checks local components, can repair Whisper weights through a staged download and validation before replacement (retaining the prior weights for recovery), and can download one Ollama model at a time. Its application-update action opens the official releases page for a manual update; it is not an in-app self-updater and does not roll back the application. Repair tools do not upload or publish user media.
+
 ### Windows packaging
 
 See [installer/README_WINDOWS.md](installer/README_WINDOWS.md) and the [first-run setup guide](docs/WINDOWS_FIRST_RUN_AR.md). The setup bundles the app, faster-whisper runtime and FFmpeg. Before the installer reports success, its required setup stage discovers or installs signed Ollama, starts the local API, downloads the three required Ollama models and the local Whisper weights, then verifies them. This needs Internet access and substantial free disk space; users do not download models manually. The downloadable Windows setup and SHA-256 file are published on [GitHub Releases](https://github.com/jamspound/jamrig/releases). Read [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) before redistribution.

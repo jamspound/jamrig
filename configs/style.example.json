@@ -1,0 +1,18 @@
+{
+  "caption_position": "bottom_safe",
+  "caption_color": "#FFFFFF",
+  "caption_outline": "#101010",
+  "overlay_color": "#FFFFFF",
+  "overlay_background": "#101820",
+  "caption_size_ratio": 0.022,
+  "safe_margins": {
+    "horizontal": 42,
+    "vertical": 60
+  },
+  "logo_policy": {
+    "position": "top_right",
+    "opacity": 0.85,
+    "scale": 0.16,
+    "margin": 48
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jamrig.local/schemas/cover_plan.schema.json",
+  "title": "JAMRIG Review-only Cover Plan",
+  "type": "object",
+  "required": ["schema_version", "selected_cover", "requires_user_approval", "candidates", "renderer_limitations"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "selected_cover": {"type": ["string", "null"]},
+    "requires_user_approval": {"const": true},
+    "candidates": {
+      "type": "array",
+      "items": {"$ref": "cover.schema.json"}
+    },
+    "renderer_limitations": {"type": "array", "items": {"type": "string", "minLength": 1}}
+  },
+  "additionalProperties": false
+}

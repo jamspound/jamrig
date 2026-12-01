@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jamrig.local/schemas/cover.schema.json",
+  "title": "JAMRIG Cover Candidate",
+  "description": "A draft cover concept with evidence-linked text. Approval is an explicit user decision.",
+  "type": "object",
+  "required": [
+    "cover_id",
+    "frame_time",
+    "headline",
+    "supporting_text",
+    "layout",
+    "palette",
+    "font_ar",
+    "readability_score",
+    "curiosity_score",
+    "truthfulness_score",
+    "subject_clarity_score",
+    "brand_fit_score",
+    "evidence_refs",
+    "text_evidence_refs",
+    "user_approved"
+  ],
+  "properties": {
+    "cover_id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"},
+    "frame_time": {"type": "number", "minimum": 0},
+    "headline": {"type": "string", "minLength": 1, "maxLength": 160},
+    "supporting_text": {"type": "string", "maxLength": 160},
+    "layout": {"enum": ["left_text", "right_text", "center_stack", "bottom_band"]},
+    "palette": {
+      "type": "object",
+      "required": ["background", "text", "accent"],
+      "properties": {
+        "background": {"$ref": "#/$defs/color"},
+        "text": {"$ref": "#/$defs/color"},
+        "accent": {"$ref": "#/$defs/color"}
+      },
+      "additionalProperties": {"$ref": "#/$defs/color"}
+    },
+    "font_ar": {"type": "string", "minLength": 1, "maxLength": 160},
+    "readability_score": {"$ref": "#/$defs/score"},
+    "curiosity_score": {"$ref": "#/$defs/score"},
+    "truthfulness_score": {"$ref": "#/$defs/score"},
+    "subject_clarity_score": {"$ref": "#/$defs/score"},
+    "brand_fit_score": {"$ref": "#/$defs/score"},
+    "evidence_refs": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "weighted_score": {"$ref": "#/$defs/score"},
+    "draft_path": {"type": "string", "minLength": 1},
+    "draft_status": {"enum": ["rendered_unapproved", "render_failed"]},
+    "text_evidence_refs": {
+      "type": "object",
+      "required": ["headline", "supporting_text"],
+      "properties": {
+        "headline": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+        "supporting_text": {"type": "array", "items": {"type": "string", "minLength": 1}}
+      },
+      "additionalProperties": false
+    },
+    "user_approved": {"type": "boolean", "default": false}
+  },
+  "$defs": {
+    "score": {"type": "number", "minimum": 0, "maximum": 1},
+    "color": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"}
+  },
+  "additionalProperties": false
+}

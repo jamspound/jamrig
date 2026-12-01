@@ -1,3 +1,4 @@
+import json
 import shutil
 import subprocess
 from pathlib import Path
@@ -19,3 +20,11 @@ def test_pipeline_smoke(tmp_path: Path):
     report = process_video(str(source), str(tmp_path / "out"), ["youtube"], "1080p")
     assert report["status"] == "completed"
     assert Path(report["outputs"]["youtube"]).exists()
+    seo_plan = Path(report["seo_plan"])
+    cover_plan = Path(report["cover_plan"])
+    publish_package = Path(report["publish_packages"]["youtube"])
+    assert seo_plan.is_file() and cover_plan.is_file() and publish_package.is_file()
+    package = json.loads(publish_package.read_text(encoding="utf-8"))
+    assert package["auto_upload"] is False
+    assert package["user_approved"] is False
+    assert package["publish_ready"] is False
